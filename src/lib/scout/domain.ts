@@ -58,6 +58,7 @@ export function approveOpportunity(state: ScoutState, id: string): ScoutState {
 export function transitionDraft(state: ScoutState, id: string, next: 'approved' | 'sent'): ScoutState {
   const draft = state.drafts.find(item => item.opportunityId === id);
   if (!draft) throw new Error('Draft not found.');
+  if (draft.status === 'sent') throw new Error('Simulated sent drafts cannot be reopened or sent again.');
   if (next === 'sent' && draft.status !== 'approved') throw new Error('Approve the draft before simulating send.');
   if (next === 'approved' && draft.messages.some(message => !message.trim())) throw new Error('All three messages are required.');
   return { ...state, drafts: state.drafts.map(item => item.opportunityId === id ? { ...item, status: next } : item), events: [...state.events, event(next === 'sent' ? 'simulated_send' : 'draft_approved', next === 'sent' ? 'Send simulated by operator. No message left QWA.' : 'Human approved outreach copy.', id)] };

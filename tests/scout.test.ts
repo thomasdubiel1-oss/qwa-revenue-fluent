@@ -14,3 +14,32 @@ test('approval creates exactly three drafts without interpreting source instruct
 test('Scout runs deduplicate normalized signals',async()=>{const state=seed();const next=await ingest(state,{key:'demo',mode:'demo',collect:async()=>state.opportunities});assert.equal(next.opportunities.length,1);assert.equal(next.runs,1);});
 test('unconfigured live adapters cannot collect',async()=>{await assert.rejects(ingest(seed(),{key:'live',mode:'live',collect:async()=>[]}));});
 test('pain maps to QWA solutions deterministically',()=>{assert.equal(matchSolution('AI receptionist'),'Quantum Concierge');assert.equal(matchSolution('Google Ads problems'),'Acquisition');assert.equal(matchSolution('SEO lead problems'),'Search');assert.equal(matchSolution('CRM automation'),'Attribution');});
+test('edited outreach needs fresh approval and preserves its audit sequence',()=>{
+  let state=transitionDraft(approveOpportunity(seed(),'demo-01'),'demo-01','approved');
+  state=editDraft(state,'demo-01',['Personalized first message','Follow-up one','Follow-up two'],'LinkedIn');
+  assert.throws(()=>transitionDraft(state,'demo-01','sent'));
+  state=transitionDraft(transitionDraft(state,'demo-01','approved'),'demo-01','sent');
+  assert.deepEqual(state.drafts[0]?.messages,['Personalized first message','Follow-up one','Follow-up two']);
+  assert.equal(state.drafts[0]?.channel,'LinkedIn');
+  assert.deepEqual(state.events.map(item=>item.kind),['opportunity_approved','draft_approved','draft_edited','draft_approved','simulated_send']);
+  assert.ok(state.events.every(item=>item.opportunityId==='demo-01'));
+});
+test('simulated sent drafts cannot be edited, reopened, or sent twice',()=>{
+  const state=transitionDraft(transitionDraft(approveOpportunity(seed(),'demo-01'),'demo-01','approved'),'demo-01','sent');
+  assert.throws(()=>editDraft(state,'demo-01',['a','b','c'],'Email'));
+  assert.throws(()=>transitionDraft(state,'demo-01','approved'));
+  assert.throws(()=>transitionDraft(state,'demo-01','sent'));
+});
+test('blank outreach copy cannot be approved',()=>{
+  const state=editDraft(approveOpportunity(seed(),'demo-01'),'demo-01',['Valid message',' ','Valid follow-up'],'Email');
+  assert.throws(()=>transitionDraft(state,'demo-01','approved'));
+});
+test('reply and booked survive terminal outcome correction without duplicate events',()=>{
+  let state=transitionDraft(transitionDraft(approveOpportunity(seed(),'demo-01'),'demo-01','approved'),'demo-01','sent');
+  for(const outcome of ['reply','booked','won','lost'] as const) state=recordOutcome(state,'demo-01',outcome);
+  assert.deepEqual(state.outcomes.map(item=>item.outcome),['reply','booked','lost']);
+  assert.equal(state.events.filter(item=>item.kind==='outcome').length,4);
+  assert.strictEqual(recordOutcome(state,'demo-01','lost'),state);
+  state=recordOutcome(state,'demo-01','won');
+  assert.deepEqual(state.outcomes.map(item=>item.outcome),['reply','booked','won']);
+});
