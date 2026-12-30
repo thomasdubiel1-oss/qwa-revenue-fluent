@@ -35,7 +35,7 @@ export function matchSolution(pain: string): string {
   return 'Revenue Engine';
 }
 export function event(kind: string, detail: string, opportunityId?: string): AuditEvent {
-  return { id: crypto.randomUUID(), kind, detail, opportunityId, at: new Date().toISOString() };
+  return { id: crypto.randomUUID(), kind, detail, ...(opportunityId === undefined ? {} : { opportunityId }), at: new Date().toISOString() };
 }
 export async function ingest(state: ScoutState, adapter: SourceAdapter): Promise<ScoutState> {
   if (adapter.mode !== 'demo') throw new Error('Live ingestion is not connected.');

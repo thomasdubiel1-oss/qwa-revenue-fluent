@@ -1,6 +1,6 @@
 import type { Opportunity, ScoutState, SourceAdapter } from './domain';
 import { defaultWeights } from './domain';
-const rows: [string, string, string, string, string, string, string, string, number[], [number, number]][] = [
+const rows: [string, string, string, string, string, string, string, string, [number, number, number, number, number, number, number], [number, number]][] = [
  ['01','Coastal Air & Heat','HVAC','San Diego, CA','Reddit','We are missing calls when the techs are on jobs. Looking for an AI receptionist that can qualify requests without giving repair advice.','Missed-call follow-up','Quantum Concierge',[96,94,80,98,78,92,88],[2400,4800]],
  ['02','Juniper Dental Studio','Dental','Austin, TX','Industry forums','Our front desk cannot keep up with new patient inquiries. Has anyone connected appointment requests to a reliable follow-up workflow?','Appointment setting','Revenue Engine',[92,88,86,96,82,87,91],[3000,6000]],
  ['03','Halo Aesthetics Lab','Med spa','Los Angeles, CA','X','Getting plenty of consultation leads, but too many sit overnight. We need someone to audit our lead conversion and follow-up.','Weak lead conversion','Revenue Engine',[94,91,82,95,84,90,85],[2800,5500]],
